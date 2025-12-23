@@ -1,0 +1,36 @@
+cat > planer/static/planer/css/kalendar.css << 'EOF'
+/* User selector invalid state */
+.user-selector select.is-invalid {
+    border-color: #ef4444 !important;
+    animation: shake 0.5s ease;
+    box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.15) !important;
+}
+
+.user-selector .text-muted {
+    transition: color 0.3s ease;
+    font-weight: 500;
+}
+
+/* Notification animations */
+@keyframes slideIn {
+    from {
+        transform: translateX(400px);
+        opacity: 0;
+    }
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+@keyframes slideOut {
+    from {
+        transform: translateX(0);
+        opacity: 1;
+    }
+    to {
+        transform: translateX(400px);
+        opacity: 0;
+    }
+}
+EOF

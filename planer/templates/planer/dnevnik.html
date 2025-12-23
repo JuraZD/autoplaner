@@ -1,0 +1,81 @@
+{% extends 'planer/base.html' %}
+
+{% block title %}Dnevnik promjena - Planer Terena{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>
+        <i class="fas fa-history me-2" style="color: var(--accent-blue);"></i>
+        Dnevnik promjena
+    </h2>
+    <a href="{% url 'planer:kalendar' %}" class="btn btn-outline-primary">
+        <i class="fas fa-arrow-left me-2"></i>Natrag na kalendar
+    </a>
+</div>
+
+<div class="table-responsive">
+    <table class="table table-hover table-striped">
+        <thead class="table-dark">
+            <tr>
+                <th><i class="fas fa-clock me-2"></i>Kada</th>
+                <th><i class="fas fa-user me-2"></i>Tko</th>
+                <th><i class="fas fa-cogs me-2"></i>Radnja</th>
+                <th><i class="fas fa-info-circle me-2"></i>Detalji</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for zapis in dnevnik %}
+            <tr>
+                <td>{{ zapis.kada|date:"d.m.Y H:i" }}</td>
+                <td>
+                    <span class="badge bg-primary">{{ zapis.tko }}</span>
+                </td>
+                <td>
+                    {% if zapis.radnja == 'dodano' %}
+                        <span class="badge bg-success">
+                            <i class="fas fa-plus me-1"></i>Dodano
+                        </span>
+                    {% elif zapis.radnja == 'izmijenjeno' %}
+                        <span class="badge bg-warning text-dark">
+                            <i class="fas fa-edit me-1"></i>Izmijenjeno
+                        </span>
+                    {% elif zapis.radnja == 'obrisano' %}
+                        <span class="badge bg-danger">
+                            <i class="fas fa-trash me-1"></i>Obrisano
+                        </span>
+                    {% endif %}
+                </td>
+                <td>
+                    <small class="text-muted">{{ zapis.promjene }}</small>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="4" class="text-center text-muted py-4">
+                    <i class="fas fa-inbox fa-3x mb-3 d-block"></i>
+                    Još nema zapisa u dnevniku
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<style>
+    .table {
+        background: white;
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    
+    .table thead {
+        background: var(--primary-dark);
+        color: var(--text-light);
+    }
+    
+    .table-hover tbody tr:hover {
+        background-color: rgba(59, 130, 246, 0.05);
+    }
+</style>
+{% endblock %}

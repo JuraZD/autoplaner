@@ -1,0 +1,1491 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' https://fonts.gstatic.com https://cdn.jsdelivr.net data:; connect-src 'self';">
+    <title>Kalendar - Planer Terena</title>
+    
+    <!-- FullCalendar CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.css" rel="stylesheet">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            color: white;
+            padding: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .header h1 {
+            font-size: 28px;
+            font-weight: 600;
+        }
+        
+        .user-select {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .user-select label {
+            font-size: 16px;
+            font-weight: 500;
+        }
+        
+        .user-select select {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            font-size: 15px;
+            background: white;
+            cursor: pointer;
+            min-width: 200px;
+        }
+        
+        .toolbar {
+            padding: 20px 30px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #dee2e6;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .btn-primary {
+            background: #007bff;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #0056b3;
+        }
+        
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background: #545b62;
+        }
+        
+        .calendar-wrapper {
+            padding: 30px;
+        }
+        
+        /* Modal styling */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal-overlay.show {
+            display: flex;
+        }
+        
+        .modal-dialog {
+            background: white;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 700px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+        }
+        
+        .modal-header {
+            padding: 20px 25px;
+            border-bottom: 1px solid #dee2e6;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #f8f9fa;
+        }
+        
+        .modal-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 28px;
+            cursor: pointer;
+            color: #6c757d;
+            line-height: 1;
+            padding: 0;
+            width: 30px;
+            height: 30px;
+        }
+        
+        .close-btn:hover {
+            color: #000;
+        }
+        
+        .modal-body {
+            padding: 25px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #2c3e50;
+        }
+        
+        .form-control {
+            width: 100%;
+            padding: 10px 15px;
+            border: 1px solid #ced4da;
+            border-radius: 6px;
+            font-size: 15px;
+        }
+        
+        .form-control:focus {
+            outline: none;
+            border-color: #007bff;
+            box-shadow: 0 0 0 3px rgba(0,123,255,0.1);
+        }
+        
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        
+        .modal-footer {
+            padding: 20px 25px;
+            border-top: 1px solid #dee2e6;
+            background: #f8f9fa;
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+        
+        .btn-danger:hover {
+            background: #c82333;
+        }
+        
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+        
+        .btn-success:hover {
+            background: #218838;
+        }
+        
+        /* FullCalendar overrides */
+        .fc {
+            font-family: inherit;
+        }
+        
+        .fc-daygrid-day {
+            cursor: pointer;
+        }
+        
+        .fc-event {
+            cursor: pointer;
+            border-radius: 4px;
+            padding: 2px 4px;
+        }
+        
+        /* Weekend and holiday styling */
+        .fc-day.fc-day-sat,
+        .fc-day.fc-day-sun {
+            background-color: #f8f9fa;
+        }
+        
+        .fc-event.weekend {
+            opacity: 0.85;
+            font-weight: 600;
+        }
+        
+        .fc-event.holiday {
+            opacity: 0.75;
+            border-width: 2px;
+            border-style: dashed !important;
+        }
+        
+        /* Event colors by purpose */
+        .fc-event.kontrola {
+            background-color: #007bff;
+            border-color: #0056b3;
+        }
+        
+        .fc-event.servis {
+            background-color: #ffc107;
+            border-color: #e0a800;
+            color: #000;
+        }
+        
+        .fc-event.pranje {
+            background-color: #17a2b8;
+            border-color: #117a8b;
+        }
+        
+        .fc-event.zamjena-guma {
+            background-color: #fd7e14;
+            border-color: #dc6502;
+        }
+        
+        .fc-event.transfer {
+            background-color: #6c757d;
+            border-color: #545b62;
+        }
+        
+        .fc-event.rent {
+            background-color: #6f42c1;
+            border-color: #5a32a3;
+        }
+        
+        .legend {
+            padding: 20px 30px;
+            background: #f8f9fa;
+            border-top: 1px solid #dee2e6;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            align-items: center;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+        }
+        
+        .warning-box {
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            border-radius: 6px;
+            padding: 15px;
+            margin-bottom: 20px;
+            color: #856404;
+        }
+        
+        .warning-box strong {
+            display: block;
+            margin-bottom: 5px;
+        }
+        
+        .info-badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-left: 8px;
+        }
+        
+        .info-badge.weekend {
+            background: #ffc107;
+            color: #000;
+        }
+        
+        .info-badge.holiday {
+            background: #dc3545;
+            color: #fff;
+        }
+        
+        .checkbox-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: normal;
+            cursor: pointer;
+            padding: 10px;
+            background: #e7f3ff;
+            border-radius: 6px;
+            margin-bottom: 15px;
+        }
+        
+        .checkbox-label input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+        
+        .dana-prikaz {
+            font-size: 14px;
+            font-weight: 600;
+            margin-top: -10px;
+            margin-bottom: 15px;
+            padding: 8px 12px;
+            border-radius: 4px;
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .dana-prikaz.error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        /* ================================================
+           POJAČANE BOJE ZA VIKENDE I PRAZNIKE - 2026
+           ================================================ */
+        
+        /* VIKEND POZADINA - Pojačana siva */
+        .fc-day.fc-day-sat,
+        .fc-day.fc-day-sun {
+            background-color: #e9ecef !important;
+            font-weight: 600;
+        }
+        
+        /* PRAZNIK POZADINA - Svijetlo žuta */
+        .fc-day-holiday {
+            background-color: #fff3cd !important;
+            border: 2px solid #ffc107 !important;
+        }
+        
+        /* EVENT NA VIKENDU - Tamnije i pojačane boje */
+        .fc-event.weekend {
+            filter: brightness(0.75) saturate(1.3) !important;
+            border-width: 2px !important;
+            font-weight: 700 !important;
+        }
+        
+        /* EVENT NA PRAZNIK - Isprekidani obrub + shadow */
+        .fc-event.holiday {
+            border-width: 3px !important;
+            border-style: dashed !important;
+            box-shadow: 0 2px 8px rgba(220, 53, 69, 0.3) !important;
+            font-weight: 700 !important;
+        }
+        
+        /* KOMBINACIJA: Praznik + Vikend */
+        .fc-event.holiday.weekend {
+            border-style: double !important;
+            border-width: 4px !important;
+            filter: brightness(0.7) saturate(1.5) !important;
+        }
+        
+        /* Ikona praznika u ćeliji */
+        .fc-praznik-ikona {
+            position: absolute;
+            top: 2px;
+            right: 2px;
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        
+        /* Pojačani badge-ovi */
+        .info-badge.weekend {
+            background: linear-gradient(135deg, #ffc107 0%, #ff9800 100%);
+            box-shadow: 0 2px 4px rgba(255, 193, 7, 0.4);
+        }
+        
+        .info-badge.holiday {
+            background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+            
+            /* ====================================================
+            🎨 MODERN UX ENHANCEMENTS
+            ==================================================== */
+
+            /* Glassmorphism container */
+            .container {
+                background: rgba(255, 255, 255, 0.95) !important;
+                backdrop-filter: blur(20px) !important;
+                box-shadow: 0 20px 60px rgba(0,0,0,0.2), 0 0 0 1px rgba(255,255,255,0.1) !important;
+                animation: slideUp 0.6s ease-out !important;
+            }
+
+            @keyframes slideUp {
+                from { opacity: 0; transform: translateY(30px); }
+                to { opacity: 1; transform: translateY(0); }
+            }
+
+            /* Modern gradient background */
+            body {
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+                background-attachment: fixed !important;
+            }
+
+            /* Animated background pattern */
+            body::before {
+                content: '';
+                position: fixed;
+                top: -50%;
+                left: -50%;
+                width: 200%;
+                height: 200%;
+                background: radial-gradient(circle, rgba(255,255,255,0.08) 1px, transparent 1px);
+                background-size: 50px 50px;
+                animation: backgroundMove 60s linear infinite;
+                pointer-events: none;
+                z-index: 0;
+            }
+
+            @keyframes backgroundMove {
+                0% { transform: translate(0, 0); }
+                100% { transform: translate(50px, 50px); }
+            }
+
+            /* Modern header gradient */
+            .header {
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+                padding: 40px 50px !important;
+            }
+
+            .header h1 {
+                font-size: 32px !important;
+                font-weight: 700 !important;
+                letter-spacing: -0.5px !important;
+            }
+
+            /* Glassmorphism user select */
+            .user-select select {
+                background: rgba(255,255,255,0.15) !important;
+                backdrop-filter: blur(10px) !important;
+                border: 2px solid rgba(255,255,255,0.2) !important;
+                border-radius: 12px !important;
+                padding: 12px 20px !important;
+                color: white !important;
+                font-weight: 500 !important;
+                transition: all 0.3s ease !important;
+            }
+
+            .user-select select:hover {
+                background: rgba(255,255,255,0.25) !important;
+                transform: translateY(-2px) !important;
+            }
+
+            /* Modern buttons with ripple effect */
+            .btn::before {
+                content: '';
+                position: absolute;
+                top: 50%;
+                left: 50%;
+                width: 0;
+                height: 0;
+                border-radius: 50%;
+                background: rgba(255,255,255,0.3);
+                transform: translate(-50%, -50%);
+                transition: width 0.6s, height 0.6s;
+            }
+
+            .btn:hover::before {
+                width: 300px;
+                height: 300px;
+            }
+
+            .btn {
+                position: relative !important;
+                overflow: hidden !important;
+                border-radius: 12px !important;
+                padding: 12px 24px !important;
+                font-weight: 600 !important;
+                transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+            }
+
+            .btn-primary {
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+                box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4) !important;
+            }
+
+            .btn-primary:hover {
+                box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5) !important;
+                transform: translateY(-2px) !important;
+            }
+
+            .btn-secondary {
+                background: white !important;
+                color: #667eea !important;
+                border: 2px solid #667eea !important;
+            }
+
+            .btn-secondary:hover {
+                background: #667eea !important;
+                color: white !important;
+            }
+
+            /* FullCalendar modern buttons */
+            .fc .fc-button {
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+                border: none !important;
+                border-radius: 12px !important;
+                padding: 10px 16px !important;
+                font-weight: 600 !important;
+                box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3) !important;
+            }
+
+            .fc .fc-button:hover {
+                transform: translateY(-2px) !important;
+                box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4) !important;
+            }
+
+            .fc .fc-toolbar-title {
+                font-size: 28px !important;
+                font-weight: 700 !important;
+                letter-spacing: -0.5px !important;
+            }
+
+            /* Smooth event hover */
+            .fc-event {
+                transition: all 0.3s ease !important;
+                box-shadow: 0 2px 8px rgba(0,0,0,0.1) !important;
+                border-radius: 8px !important;
+                padding: 4px 8px !important;
+                font-weight: 600 !important;
+            }
+
+            .fc-event:hover {
+                transform: translateY(-2px) scale(1.02) !important;
+                box-shadow: 0 4px 12px rgba(0,0,0,0.2) !important;
+                z-index: 100 !important;
+            }
+
+            /* Day hover effect */
+            .fc-daygrid-day:hover {
+                background: rgba(102, 126, 234, 0.05) !important;
+                transition: all 0.3s ease !important;
+            }
+
+            /* Modern modal with slide-up animation */
+            .modal-overlay {
+                backdrop-filter: blur(8px) !important;
+                background: rgba(0, 0, 0, 0.6) !important;
+                animation: fadeIn 0.3s ease !important;
+            }
+
+            @keyframes fadeIn {
+                from { opacity: 0; }
+                to { opacity: 1; }
+            }
+
+            .modal-dialog {
+                border-radius: 24px !important;
+                box-shadow: 0 25px 50px rgba(0,0,0,0.3) !important;
+                animation: modalSlideUp 0.4s cubic-bezier(0.4, 0, 0.2, 1) !important;
+            }
+
+            @keyframes modalSlideUp {
+                from {
+                    opacity: 0;
+                    transform: translateY(50px) scale(0.95);
+                }
+                to {
+                    opacity: 1;
+                    transform: translateY(0) scale(1);
+                }
+            }
+
+            .modal-header {
+                padding: 30px 35px !important;
+                border-radius: 24px 24px 0 0 !important;
+            }
+
+            .modal-title {
+                font-size: 24px !important;
+                font-weight: 700 !important;
+            }
+
+            .close-btn {
+                background: rgba(108, 117, 125, 0.1) !important;
+                border-radius: 12px !important;
+                width: 40px !important;
+                height: 40px !important;
+                transition: all 0.3s ease !important;
+            }
+
+            .close-btn:hover {
+                background: rgba(220, 53, 69, 0.1) !important;
+                color: #dc3545 !important;
+                transform: rotate(90deg) !important;
+            }
+
+            /* Modern form inputs */
+            .form-control {
+                border: 2px solid #e9ecef !important;
+                border-radius: 12px !important;
+                padding: 14px 18px !important;
+                background: #f8f9fa !important;
+                transition: all 0.3s ease !important;
+            }
+
+            .form-control:hover {
+                background: white !important;
+                border-color: #dee2e6 !important;
+            }
+
+            .form-control:focus {
+                border-color: #667eea !important;
+                background: white !important;
+                box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1) !important;
+                transform: translateY(-1px) !important;
+            }
+
+            /* Modern checkbox label */
+            .checkbox-label {
+                background: linear-gradient(135deg, #e7f3ff 0%, #d4e9ff 100%) !important;
+                border: 2px solid #667eea !important;
+                border-radius: 14px !important;
+                padding: 16px 20px !important;
+                transition: all 0.3s ease !important;
+            }
+
+            .checkbox-label:hover {
+                transform: translateX(4px) !important;
+                box-shadow: 0 4px 12px rgba(102, 126, 234, 0.2) !important;
+            }
+
+            /* Modern legend */
+            .legend {
+                padding: 30px 50px !important;
+                background: linear-gradient(to bottom, #f8f9fa 0%, #ffffff 100%) !important;
+            }
+
+            .legend-item {
+                padding: 8px 16px !important;
+                background: white !important;
+                border-radius: 12px !important;
+                box-shadow: 0 2px 8px rgba(0,0,0,0.05) !important;
+                transition: all 0.3s ease !important;
+            }
+
+            .legend-item:hover {
+                transform: translateY(-2px) !important;
+                box-shadow: 0 4px 12px rgba(0,0,0,0.1) !important;
+            }
+
+            .legend-color {
+                width: 24px !important;
+                height: 24px !important;
+                border-radius: 6px !important;
+                box-shadow: 0 2px 4px rgba(0,0,0,0.2) !important;
+            }
+
+            /* Modern warning box */
+            .warning-box {
+                background: linear-gradient(135deg, #fff3cd 0%, #ffe69c 100%) !important;
+                border: 2px solid #ffc107 !important;
+                border-radius: 16px !important;
+                padding: 20px !important;
+                box-shadow: 0 4px 12px rgba(255, 193, 7, 0.2) !important;
+                animation: shake 0.5s ease !important;
+            }
+
+            @keyframes shake {
+                0%, 100% { transform: translateX(0); }
+                25% { transform: translateX(-5px); }
+                75% { transform: translateX(5px); }
+            }
+
+            /* Modern dana prikaz */
+            .dana-prikaz {
+                background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%) !important;
+                border-radius: 12px !important;
+                padding: 12px 18px !important;
+                border-left: 4px solid #28a745 !important;
+                box-shadow: 0 2px 8px rgba(40, 167, 69, 0.15) !important;
+            }
+
+            .dana-prikaz.error {
+                background: linear-gradient(135deg, #f8d7da 0%, #f5c6cb 100%) !important;
+                border-left-color: #dc3545 !important;
+            }
+
+            /* Animated praznik icon */
+            .fc-praznik-ikona {
+                animation: bounce 2s infinite !important;
+            }
+
+            @keyframes bounce {
+                0%, 100% { transform: translateY(0); }
+                50% { transform: translateY(-3px); }
+            }
+
+            /* Event gradient backgrounds */
+            .fc-event.kontrola {
+                background: linear-gradient(135deg, #007bff 0%, #0056b3 100%) !important;
+            }
+
+            .fc-event.servis {
+                background: linear-gradient(135deg, #ffc107 0%, #e0a800 100%) !important;
+            }
+
+            .fc-event.pranje {
+                background: linear-gradient(135deg, #17a2b8 0%, #117a8b 100%) !important;
+            }
+
+            .fc-event.zamjena-guma {
+                background: linear-gradient(135deg, #fd7e14 0%, #dc6502 100%) !important;
+            }
+
+            .fc-event.transfer {
+                background: linear-gradient(135deg, #6c757d 0%, #545b62 100%) !important;
+            }
+
+            .fc-event.rent {
+                background: linear-gradient(135deg, #6f42c1 0%, #5a32a3 100%) !important;
+            }
+
+            /* Smooth scrollbar */
+            ::-webkit-scrollbar {
+                width: 10px;
+            }
+
+            ::-webkit-scrollbar-track {
+                background: #f1f1f1;
+                border-radius: 10px;
+            }
+
+            ::-webkit-scrollbar-thumb {
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                border-radius: 10px;
+            }
+
+            ::-webkit-scrollbar-thumb:hover {
+                background: linear-gradient(135deg, #5568d3 0%, #63408b 100%);
+            }
+
+        
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚗 Planer Terena i Vozila</h1>
+            <div class="user-select">
+                <label>👤 JA SAM:</label>
+                <select id="userSelector">
+                    <option value="">-- Odaberi svoje ime --</option>
+                    {% for osoba in osobe %}
+                    <option value="{{ osoba.id }}">{{ osoba.ime_prezime }}</option>
+                    {% endfor %}
+                </select>
+                <small id="userWarning" style="color: #ff6b6b; display: none;">⚠ Molimo odaberite svoje ime prije unosa!</small>
+            </div>
+        </div>
+        
+        <div class="toolbar">
+            <button class="btn btn-primary" id="addPlanBtn">➕ Dodaj novi plan</button>
+            <button class="btn btn-secondary" id="todayBtn">📅 Danas</button>
+            <button class="btn btn-secondary" id="monthViewBtn">Mjesec</button>
+            <button class="btn btn-secondary" id="weekViewBtn">Tjedan</button>
+        </div>
+        
+        <div class="calendar-wrapper">
+            <div id="calendar"></div>
+        </div>
+        
+        <div class="legend">
+            <strong>Legenda:</strong>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #007bff;"></div>
+                <span>Kontrola</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #ffc107;"></div>
+                <span>Servis</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #17a2b8;"></div>
+                <span>Pranje</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #fd7e14;"></div>
+                <span>Zamjena guma</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #6c757d;"></div>
+                <span>Transfer</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #6f42c1;"></div>
+                <span>Rent-a-car</span>
+            </div>
+            <div class="legend-item" style="margin-left: 30px;">
+                <div class="legend-color" style="background: #f8f9fa; border: 1px solid #dee2e6;"></div>
+                <span>Vikend (tamnije boje)</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #fff; border: 2px dashed #dc3545;"></div>
+                <span>Praznik (isprekidano)</span>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modal -->
+    <div class="modal-overlay" id="planModal">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalTitle">📝 Novi plan</h5>
+                <button class="close-btn" id="closeModalBtn">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="warningBox" class="warning-box" style="display: none;">
+                    <strong>⚠️ Upozorenje!</strong>
+                    <div id="warningText"></div>
+                </div>
+                
+                <form id="planForm">
+                    <input type="hidden" id="planId" name="planId">
+                    
+                    <!-- Checkbox za višednevni plan -->
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="visednevniPlan">
+                        <span>📅 Višednevni plan (više uzastopnih dana)</span>
+                    </label>
+                    
+                    <!-- Jednodnevni datum -->
+                    <div class="form-group" id="singleDateField">
+                        <label>Datum *</label>
+                        <input type="date" class="form-control" id="datum" name="datum" required>
+                    </div>
+                    
+                    <!-- Višednevni datum range -->
+                    <div id="datumRangeFields" style="display: none;">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Datum od *</label>
+                                <input type="date" class="form-control" id="datum_od" name="datum_od">
+                            </div>
+                            <div class="form-group">
+                                <label>Datum do *</label>
+                                <input type="date" class="form-control" id="datum_do" name="datum_do">
+                            </div>
+                        </div>
+                        <div id="danaPrikaz" class="dana-prikaz" style="display: none;"></div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Mjesto</label>
+                        <input type="text" class="form-control" id="mjesto" name="mjesto" placeholder="Opcionalno">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Svrha *</label>
+                        <select class="form-control" id="svrha" name="svrha" required>
+                            <option value="">-- Odaberi svrhu --</option>
+                            <option value="kontrola_izravna_placanja_trzisne_intervencije">Kontrola izravna plaćanja / tržišne intervencije</option>
+                            <option value="kontrola_ruralni_razvoj">Kontrola ruralni razvoj</option>
+                            <option value="servis">Servis</option>
+                            <option value="pranje">Pranje</option>
+                            <option value="zamjena_guma">Zamjena guma</option>
+                            <option value="transfer">Transfer</option>
+                            <option value="rent_a_car">Rent-a-car</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Vozilo *</label>
+                        <select class="form-control" id="vozilo" name="vozilo" required>
+                            <option value="">-- Odaberi vozilo --</option>
+                            {% for vozilo in vozila %}
+                            <option value="{{ vozilo.id }}">{{ vozilo.registracija }} - {{ vozilo.marka_model }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Vozač *</label>
+                            <select class="form-control" id="vozac" name="vozac" required>
+                                <option value="">-- Odaberi vozača --</option>
+                                {% for osoba in osobe %}
+                                <option value="{{ osoba.id }}">{{ osoba.ime_prezime }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Suvozač (opcionalno)</label>
+                            <select class="form-control" id="suvozac" name="suvozac">
+                                <option value="">-- Bez suvozača --</option>
+                                {% for osoba in osobe %}
+                                <option value="{{ osoba.id }}">{{ osoba.ime_prezime }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Napomena</label>
+                        <input type="text" class="form-control" id="napomena" name="napomena" placeholder="Opcionalno">
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="cancelBtn">Odustani</button>
+                <button class="btn btn-danger" id="deleteBtn" style="display: none;">🗑️ Obriši</button>
+                <button class="btn btn-success" id="saveBtn">💾 SPREMI</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- FullCalendar JS -->
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js"></script>
+    
+    <script>
+        let calendar;
+        let currentPlanId = null;
+        
+        // ================================================
+        // PRAZNICI 2026 - Automatsko označavanje
+        // ================================================
+        let praznici = [];
+        
+        // Učitaj praznike iz API-ja
+        async function ucitajPraznike() {
+            try {
+                const response = await fetch('/api/praznici/');
+                const data = await response.json();
+                praznici = data.map(p => p.datum);
+                console.log('✅ Učitano praznika:', praznici.length);
+                console.log('📅 Praznici 2025:', praznici.filter(d => d.startsWith('2025')));
+                console.log('📅 Praznici 2026:', praznici.filter(d => d.startsWith('2026')));
+            } catch (error) {
+                console.error('❌ Greška pri učitavanju praznika:', error);
+            }
+        }
+        
+        // Provjeri je li datum praznik
+        function jePraznik(datumStr) {
+            return praznici.includes(datumStr);
+        }
+        
+        // Dodaj CSS klasu za dane u kalendaru
+        function dayCellClassNames(arg) {
+            const classes = [];
+            // Koristi lokalnu zonu umjesto UTC
+            const year = arg.date.getFullYear();
+            const month = String(arg.date.getMonth() + 1).padStart(2, '0');
+            const day = String(arg.date.getDate()).padStart(2, '0');
+            const datumStr = `${year}-${month}-${day}`;
+            
+            if (jePraznik(datumStr)) {
+                classes.push('fc-day-holiday');
+            }
+            
+            return classes;
+        }
+        
+        // Dodaj sadržaj u ćeliju dana (broj + ikona za praznik)
+        function dayCellContent(arg) {
+            // Koristi lokalnu zonu umjesto UTC
+            const year = arg.date.getFullYear();
+            const month = String(arg.date.getMonth() + 1).padStart(2, '0');
+            const day = String(arg.date.getDate()).padStart(2, '0');
+            const datumStr = `${year}-${month}-${day}`;
+            const dan = arg.dayNumberText;
+            
+            let html = `${dan}`;
+            
+            if (jePraznik(datumStr)) {
+                html += ' <span class="fc-praznik-ikona" title="Praznik">🎉</span>';
+            }
+            
+            return { html: html };
+        }
+        
+        // Modal functions
+        function showModal() {
+            const modal = document.getElementById('planModal');
+            modal.classList.add('show');
+            document.body.style.overflow = 'hidden';
+        }
+        
+        function hideModal() {
+            const modal = document.getElementById('planModal');
+            modal.classList.remove('show');
+            document.body.style.overflow = '';
+            resetForm();
+        }
+        
+        function resetForm() {
+            document.getElementById('planForm').reset();
+            document.getElementById('planId').value = '';
+            document.getElementById('warningBox').style.display = 'none';
+            document.getElementById('deleteBtn').style.display = 'none';
+            document.getElementById('modalTitle').innerHTML = '📝 Novi plan';
+            
+            // Reset višednevni plan
+            document.getElementById('visednevniPlan').checked = false;
+            document.getElementById('datumRangeFields').style.display = 'none';
+            document.getElementById('singleDateField').style.display = 'block';
+            document.getElementById('danaPrikaz').style.display = 'none';
+            
+            currentPlanId = null;
+        }
+        
+        // User validation
+        function validateUser() {
+            const userId = document.getElementById('userSelector').value;
+            const warning = document.getElementById('userWarning');
+            
+            if (!userId) {
+                warning.style.display = 'block';
+                return false;
+            }
+            warning.style.display = 'none';
+            return true;
+        }
+        
+        // Check conflicts
+        async function checkConflicts(datum, voziloId, vozacId, excludePlanId = null) {
+            try {
+                const url = new URL('/api/provijeri-koliziju/', window.location.origin);
+                url.searchParams.append('datum', datum);
+                url.searchParams.append('vozilo', voziloId);
+                url.searchParams.append('vozac', vozacId);
+                if (excludePlanId) {
+                    url.searchParams.append('exclude', excludePlanId);
+                }
+                
+                const response = await fetch(url);
+                const data = await response.json();
+                
+                const warningBox = document.getElementById('warningBox');
+                const warningText = document.getElementById('warningText');
+                
+                if (data.conflicts && data.conflicts.length > 0) {
+                    warningText.innerHTML = data.conflicts.join('<br>');
+                    warningBox.style.display = 'block';
+                } else {
+                    warningBox.style.display = 'none';
+                }
+            } catch (error) {
+                console.error('Greška pri provjeri kolizije:', error);
+            }
+        }
+        
+        // Save plan
+        async function savePlan() {
+            if (!validateUser()) {
+                return;
+            }
+            
+            const visednevni = document.getElementById('visednevniPlan').checked;
+            let formData;
+            
+            if (visednevni) {
+                // Višednevni plan
+                const datumOd = document.getElementById('datum_od').value;
+                const datumDo = document.getElementById('datum_do').value;
+                
+                if (!datumOd || !datumDo) {
+                    alert('⚠️ Molimo unesite početni i završni datum!');
+                    return;
+                }
+                
+                formData = {
+                    datum_od: datumOd,
+                    datum_do: datumDo,
+                    mjesto: document.getElementById('mjesto').value,
+                    svrha: document.getElementById('svrha').value,
+                    vozilo: parseInt(document.getElementById('vozilo').value),
+                    vozac: parseInt(document.getElementById('vozac').value),
+                    suvozac: document.getElementById('suvozac').value ? parseInt(document.getElementById('suvozac').value) : null,
+                    napomena: document.getElementById('napomena').value,
+                    zadnji_izmijenio: document.getElementById('userSelector').options[document.getElementById('userSelector').selectedIndex].text
+                };
+            } else {
+                // Jednodnevni plan
+                formData = {
+                    datum: document.getElementById('datum').value,
+                    mjesto: document.getElementById('mjesto').value,
+                    svrha: document.getElementById('svrha').value,
+                    vozilo: parseInt(document.getElementById('vozilo').value),
+                    vozac: parseInt(document.getElementById('vozac').value),
+                    suvozac: document.getElementById('suvozac').value ? parseInt(document.getElementById('suvozac').value) : null,
+                    napomena: document.getElementById('napomena').value,
+                    zadnji_izmijenio: document.getElementById('userSelector').options[document.getElementById('userSelector').selectedIndex].text
+                };
+            }
+            
+            console.log('📤 Šaljem podatke:', formData);
+            
+            try {
+                const url = currentPlanId 
+                    ? `/api/plan/${currentPlanId}/` 
+                    : '/api/plan/';
+                
+                const method = currentPlanId ? 'PUT' : 'POST';
+                
+                console.log(`📍 URL: ${url}, Method: ${method}`);
+                
+                const response = await fetch(url, {
+                    method: method,
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': getCookie('csrftoken')
+                    },
+                    body: JSON.stringify(formData)
+                });
+                
+                console.log('📥 Response status:', response.status);
+                
+                const responseData = await response.json().catch(() => null);
+                console.log('📥 Response data:', responseData);
+                
+                if (response.ok) {
+                    console.log('✅ Uspješno spremljeno!');
+                    
+                    if (visednevni && responseData.count) {
+                        alert(`✅ Višednevni plan kreiran!\n📅 Broj dana: ${responseData.count}`);
+                    }
+                    
+                    hideModal();
+                    calendar.refetchEvents();
+                } else if (responseData && responseData.status === 'warning') {
+                    // Upozorenje o koliziji
+                    const potvrda = confirm(
+                        `⚠️ UPOZORENJE:\n\n${responseData.message}\n\nŽelite li ipak spremiti plan?`
+                    );
+                    
+                    if (potvrda) {
+                        // Ponovno pošalji s ignore_warning flagom
+                        formData.ignore_warning = true;
+                        const retryResponse = await fetch(url, {
+                            method: method,
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRFToken': getCookie('csrftoken')
+                            },
+                            body: JSON.stringify(formData)
+                        });
+                        
+                        if (retryResponse.ok) {
+                            const retryData = await retryResponse.json();
+                            if (visednevni && retryData.count) {
+                                alert(`✅ Višednevni plan kreiran!\n📅 Broj dana: ${retryData.count}`);
+                            }
+                            hideModal();
+                            calendar.refetchEvents();
+                        }
+                    }
+                } else {
+                    console.error('❌ Greška:', response.status, responseData);
+                    alert(`❌ Greška pri spremanju plana\n\nStatus: ${response.status}\nDetalji: ${responseData?.message || 'Nepoznata greška'}`);
+                }
+            } catch (error) {
+                console.error('❌ Exception:', error);
+                alert(`❌ Greška pri spremanju plana\n\n${error.message}`);
+            }
+        }
+        
+        // Delete plan
+        async function deletePlan() {
+            if (!currentPlanId || !confirm('⚠️ Jeste li sigurni da želite obrisati ovaj plan?')) {
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/api/plan/${currentPlanId}/`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': getCookie('csrftoken')
+                    },
+                    body: JSON.stringify({
+                        zadnji_izmijenio: document.getElementById('userSelector').options[document.getElementById('userSelector').selectedIndex].text
+                    })
+                });
+                
+                if (response.ok) {
+                    hideModal();
+                    calendar.refetchEvents();
+                } else {
+                    alert('❌ Greška pri brisanju plana');
+                }
+            } catch (error) {
+                console.error('Greška:', error);
+                alert('❌ Greška pri brisanju plana');
+            }
+        }
+        
+        // Get CSRF token
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+        
+        // Get event class by purpose
+        function getEventClass(svrha, jeVikend, jePraznik) {
+            const baseMap = {
+                'kontrola_izravna_placanja_trzisne_intervencije': 'kontrola',
+                'kontrola_ruralni_razvoj': 'kontrola',
+                'servis': 'servis',
+                'pranje': 'pranje',
+                'zamjena_guma': 'zamjena-guma',
+                'transfer': 'transfer',
+                'rent_a_car': 'rent'
+            };
+            
+            let classes = [baseMap[svrha] || ''];
+            
+            if (jeVikend) classes.push('weekend');
+            if (jePraznik) classes.push('holiday');
+            
+            return classes.join(' ');
+        }
+        
+        // Update dana prikaz
+        function updateDanaPrikaz() {
+            const datumOd = document.getElementById('datum_od').value;
+            const datumDo = document.getElementById('datum_do').value;
+            const prikaz = document.getElementById('danaPrikaz');
+            
+            if (datumOd && datumDo) {
+                const od = new Date(datumOd);
+                const do_date = new Date(datumDo);
+                const razlika = Math.floor((do_date - od) / (1000 * 60 * 60 * 24)) + 1;
+                
+                if (razlika > 0) {
+                    prikaz.textContent = `📅 Ukupno: ${razlika} dana`;
+                    prikaz.className = 'dana-prikaz';
+                    prikaz.style.display = 'block';
+                } else {
+                    prikaz.textContent = '⚠️ Završni datum mora biti nakon početnog!';
+                    prikaz.className = 'dana-prikaz error';
+                    prikaz.style.display = 'block';
+                }
+            } else {
+                prikaz.style.display = 'none';
+            }
+        }
+        
+        // Initialize calendar
+        document.addEventListener('DOMContentLoaded', async function() {
+            // Učitaj praznike PRIJE inicijalizacije kalendara
+            await ucitajPraznike();
+            
+            const calendarEl = document.getElementById('calendar');
+            
+            calendar = new FullCalendar.Calendar(calendarEl, {
+                initialView: 'dayGridMonth',
+                locale: 'hr',
+                firstDay: 1,
+                
+                // Dodaj funkcije za označavanje praznika
+                dayCellClassNames: dayCellClassNames,
+                dayCellContent: dayCellContent,
+                
+                headerToolbar: {
+                    left: 'prev,next',
+                    center: 'title',
+                    right: ''
+                },
+                buttonText: {
+                    today: 'Danas',
+                    month: 'Mjesec',
+                    week: 'Tjedan'
+                },
+                events: '/api/planovi/',
+                eventClassNames: function(arg) {
+                    const props = arg.event.extendedProps;
+                    return getEventClass(props.svrha, props.je_vikend, props.je_praznik).split(' ');
+                },
+                editable: true,
+                droppable: true,
+                eventDrop: async function(info) {
+                    const newDate = info.event.startStr;
+                    const planId = info.event.id;
+                    
+                    try {
+                        const response = await fetch(`/api/plan/${planId}/`, {
+                            method: 'PATCH',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRFToken': getCookie('csrftoken')
+                            },
+                            body: JSON.stringify({ 
+                                datum: newDate,
+                                zadnji_izmijenio: document.getElementById('userSelector').options[document.getElementById('userSelector').selectedIndex].text || 'Nepoznato'
+                            })
+                        });
+                        
+                        if (!response.ok) {
+                            info.revert();
+                            alert('❌ Greška pri promjeni datuma');
+                        }
+                    } catch (error) {
+                        console.error('Greška:', error);
+                        info.revert();
+                    }
+                },
+                dateClick: function(info) {
+                    if (!validateUser()) return;
+                    
+                    resetForm();
+                    document.getElementById('datum').value = info.dateStr;
+                    showModal();
+                },
+                eventClick: function(info) {
+                    if (!validateUser()) return;
+                    
+                    currentPlanId = info.event.id;
+                    const props = info.event.extendedProps;
+                    
+                    let titleText = '✏️ Uredi plan';
+                    if (props.je_vikend) {
+                        titleText += ' <span class="info-badge weekend">VIKEND</span>';
+                    }
+                    if (props.je_praznik) {
+                        titleText += ' <span class="info-badge holiday">PRAZNIK</span>';
+                    }
+                    
+                    document.getElementById('modalTitle').innerHTML = titleText;
+                    document.getElementById('planId').value = info.event.id;
+                    document.getElementById('datum').value = info.event.startStr;
+                    document.getElementById('mjesto').value = props.mjesto || '';
+                    document.getElementById('svrha').value = props.svrha || '';
+                    document.getElementById('vozilo').value = props.vozilo_id || '';
+                    document.getElementById('vozac').value = props.vozac_id || '';
+                    document.getElementById('suvozac').value = props.suvozac_id || '';
+                    document.getElementById('napomena').value = props.napomena || '';
+                    document.getElementById('deleteBtn').style.display = 'inline-flex';
+                    
+                    showModal();
+                }
+            });
+            
+            calendar.render();
+            
+            // Event listeners
+            document.getElementById('addPlanBtn').addEventListener('click', function() {
+                if (!validateUser()) return;
+                resetForm();
+                document.getElementById('datum').value = new Date().toISOString().split('T')[0];
+                showModal();
+            });
+            
+            document.getElementById('todayBtn').addEventListener('click', () => calendar.today());
+            document.getElementById('monthViewBtn').addEventListener('click', () => calendar.changeView('dayGridMonth'));
+            document.getElementById('weekViewBtn').addEventListener('click', () => calendar.changeView('dayGridWeek'));
+            
+            document.getElementById('closeModalBtn').addEventListener('click', hideModal);
+            document.getElementById('cancelBtn').addEventListener('click', hideModal);
+            document.getElementById('saveBtn').addEventListener('click', savePlan);
+            document.getElementById('deleteBtn').addEventListener('click', deletePlan);
+            
+            // Close modal on overlay click
+            document.getElementById('planModal').addEventListener('click', function(e) {
+                if (e.target === this) {
+                    hideModal();
+                }
+            });
+            
+            // Višednevni plan toggle
+            document.getElementById('visednevniPlan').addEventListener('change', function() {
+                const rangeFields = document.getElementById('datumRangeFields');
+                const singleField = document.getElementById('singleDateField');
+                
+                if (this.checked) {
+                    rangeFields.style.display = 'block';
+                    singleField.style.display = 'none';
+                    
+                    // Kopiraj datum u datum_od
+                    const datum = document.getElementById('datum').value;
+                    if (datum) {
+                        document.getElementById('datum_od').value = datum;
+                    }
+                } else {
+                    rangeFields.style.display = 'none';
+                    singleField.style.display = 'block';
+                }
+            });
+            
+            // Dana prikaz update
+            document.getElementById('datum_od').addEventListener('change', updateDanaPrikaz);
+            document.getElementById('datum_do').addEventListener('change', updateDanaPrikaz);
+            
+            // Check conflicts on change
+            ['datum', 'vozilo', 'vozac'].forEach(id => {
+                document.getElementById(id).addEventListener('change', function() {
+                    const datum = document.getElementById('datum').value;
+                    const vozilo = document.getElementById('vozilo').value;
+                    const vozac = document.getElementById('vozac').value;
+                    
+                    if (datum && vozilo && vozac) {
+                        checkConflicts(datum, vozilo, vozac, currentPlanId);
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>

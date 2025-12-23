@@ -1,0 +1,401 @@
+{% extends 'planer/base.html' %}
+
+{% block title %}Kalendar - Planer Terena{% endblock %}
+
+{% block content %}
+<!-- Odabir korisnika -->
+<div class="user-selector">
+    <label for="userSelect" class="form-label">
+        <i class="fas fa-user me-2"></i>Ja sam:
+    </label>
+    <select id="userSelect" class="form-select">
+        <option value="">-- Odaberi svoje ime --</option>
+        {% for osoba in osobe %}
+        <option value="{{ osoba.ime_prezime }}">{{ osoba.ime_prezime }}</option>
+        {% endfor %}
+    </select>
+    <small class="text-muted mt-2 d-block" id="userHint">
+        <i class="fas fa-info-circle me-1"></i>
+        Molimo odaberite svoje ime prije rada s kalendarom
+    </small>
+</div>
+
+<!-- Gumb za novi plan -->
+<div class="mb-3">
+    <button type="button" class="btn btn-primary btn-lg w-100" id="addPlanBtn">
+        <i class="fas fa-plus-circle me-2"></i>Dodaj novi plan
+    </button>
+</div>
+
+<!-- Legenda boja -->
+<div class="color-legend">
+    <div class="legend-item">
+        <div class="legend-color" style="background-color: #2563eb;"></div>
+        <span>Kontrola izravna plaćanja/tržišne intervencije</span>
+    </div>
+    <div class="legend-item">
+        <div class="legend-color" style="background-color: #16a34a;"></div>
+        <span>Kontrola ruralni razvoj</span>
+    </div>
+    <div class="legend-item">
+        <div class="legend-color" style="background-color: #dc2626;"></div>
+        <span>Servis</span>
+    </div>
+    <div class="legend-item">
+        <div class="legend-color" style="background-color: #0891b2;"></div>
+        <span>Pranje</span>
+    </div>
+    <div class="legend-item">
+        <div class="legend-color" style="background-color: #ca8a04;"></div>
+        <span>Zamjena guma</span>
+    </div>
+    <div class="legend-item">
+        <div class="legend-color" style="background-color: #9333ea;"></div>
+        <span>Transfer</span>
+    </div>
+    <div class="legend-item">
+        <div class="legend-color" style="background-color: #ea580c;"></div>
+        <span>Rent-a-car</span>
+    </div>
+</div>
+
+<!-- Kalendar -->
+<div id="calendar"></div>
+
+<!-- Modal za kreiranje/uređivanje plana -->
+<div class="modal fade" id="planModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="planModalTitle">
+                    <i class="fas fa-calendar-plus me-2"></i>Novi plan
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="planForm">
+                    <input type="hidden" id="planId">
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="datum" class="form-label">Datum</label>
+                            <input type="date" class="form-control" id="datum" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="mjesto" class="form-label">Mjesto</label>
+                            <input type="text" class="form-control" id="mjesto" placeholder="Opcionalno">
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="svrha" class="form-label">Svrha</label>
+                        <select class="form-select" id="svrha" required>
+                            <option value="">-- Odaberi svrhu --</option>
+                            <option value="kontrola_izravna_placanja">Kontrola izravna plaćanja/tržišne intervencije</option>
+                            <option value="kontrola_ruralni">Kontrola ruralni razvoj</option>
+                            <option value="servis">Servis</option>
+                            <option value="pranje">Pranje</option>
+                            <option value="zamjena_guma">Zamjena guma</option>
+                            <option value="transfer">Transfer</option>
+                            <option value="rent_a_car">Rent-a-car</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="vozilo" class="form-label">Vozilo</label>
+                        <select class="form-select" id="vozilo" required>
+                            <option value="">-- Odaberi vozilo --</option>
+                            {% for vozilo in vozila %}
+                            <option value="{{ vozilo.id }}">{{ vozilo.registracija }} - {{ vozilo.marka_model }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="vozac" class="form-label">Vozač</label>
+                            <select class="form-select" id="vozac" required>
+                                <option value="">-- Odaberi vozača --</option>
+                                {% for osoba in osobe %}
+                                <option value="{{ osoba.id }}">{{ osoba.ime_prezime }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="suvozac" class="form-label">Suvozač (opcionalno)</label>
+                            <select class="form-select" id="suvozac">
+                                <option value="">-- Bez suvozača --</option>
+                                {% for osoba in osobe %}
+                                <option value="{{ osoba.id }}">{{ osoba.ime_prezime }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="napomena" class="form-label">Napomena</label>
+                        <textarea class="form-control" id="napomena" rows="3" placeholder="Opcionalno"></textarea>
+                    </div>
+                    
+                    <div id="warningMessage" class="alert alert-warning d-none"></div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Odustani</button>
+                <button type="button" class="btn btn-danger" id="deleteBtn" style="display:none;">
+                    <i class="fas fa-trash me-2"></i>Obriši
+                </button>
+                <button type="button" class="btn btn-primary" id="saveBtn">
+                    <i class="fas fa-save me-2"></i>Spremi
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let calendar;
+let currentPlanId = null;
+let ignoreWarning = false;
+
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+const csrftoken = document.querySelector('meta[name="csrf-token"]')?.content || getCookie('csrftoken');
+
+document.addEventListener('DOMContentLoaded', function() {
+    const calendarEl = document.getElementById('calendar');
+    const userSelect = document.getElementById('userSelect');
+    const planModalEl = document.getElementById('planModal');
+    const planModal = new bootstrap.Modal(planModalEl);
+    
+    // Helper funkcija za provjeru korisnika
+    function checkUser() {
+        const userName = userSelect.value;
+        if (!userName) {
+            alert('⚠️ Molimo odaberite svoje ime prije nego što nastavite!');
+            userSelect.focus();
+            return false;
+        }
+        return true;
+    }
+    
+    // Otvori modal za kreiranje
+    function openCreateModal(date) {
+        currentPlanId = null;
+        ignoreWarning = false;
+        document.getElementById('planModalTitle').innerHTML = '<i class="fas fa-calendar-plus me-2"></i>Novi plan';
+        document.getElementById('planForm').reset();
+        document.getElementById('datum').value = date;
+        document.getElementById('deleteBtn').style.display = 'none';
+        document.getElementById('warningMessage').classList.add('d-none');
+        planModal.show();
+    }
+    
+    // Otvori modal za uređivanje
+    function openEditModal(planId) {
+        currentPlanId = planId;
+        ignoreWarning = false;
+        document.getElementById('planModalTitle').innerHTML = '<i class="fas fa-edit me-2"></i>Uredi plan';
+        document.getElementById('deleteBtn').style.display = 'block';
+        document.getElementById('warningMessage').classList.add('d-none');
+        
+        fetch('/api/plan/' + planId + '/')
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('datum').value = data.datum;
+                document.getElementById('mjesto').value = data.mjesto;
+                document.getElementById('svrha').value = data.svrha;
+                document.getElementById('vozilo').value = data.vozilo_id;
+                document.getElementById('vozac').value = data.vozac_id;
+                document.getElementById('suvozac').value = data.suvozac_id || '';
+                document.getElementById('napomena').value = data.napomena;
+                planModal.show();
+            });
+    }
+    
+    // DRAG & DROP
+    function updatePlanDate(planId, newDate) {
+        if (!checkUser()) {
+            calendar.refetchEvents();
+            return;
+        }
+        
+        fetch('/api/plan/' + planId + '/')
+            .then(response => response.json())
+            .then(plan => {
+                plan.datum = newDate;
+                plan.korisnik = userSelect.value;
+                
+                return fetch('/api/plan/' + planId + '/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': csrftoken
+                    },
+                    body: JSON.stringify(plan)
+                });
+            })
+            .then(response => response.json())
+            .then(result => {
+                if (result.status === 'success') {
+                    calendar.refetchEvents();
+                    alert('✓ Datum promijenjen!');
+                }
+            });
+    }
+    
+    // Inicijaliziraj FullCalendar
+    calendar = new FullCalendar.Calendar(calendarEl, {
+        initialView: 'dayGridMonth',
+        locale: 'hr',
+        firstDay: 1,
+        selectable: true,
+        selectMirror: true,
+        headerToolbar: {
+            left: 'prev,next today',
+            center: 'title',
+            right: 'dayGridMonth,dayGridWeek'
+        },
+        buttonText: {
+            today: 'Danas',
+            month: 'Mjesec',
+            week: 'Tjedan'
+        },
+        events: '/api/planovi/',
+        editable: true,
+        
+        select: function(info) {
+            openCreateModal(info.startStr);
+            calendar.unselect();
+        },
+        
+        eventClick: function(info) {
+            openEditModal(info.event.id);
+        },
+        
+        eventDrop: function(info) {
+            updatePlanDate(info.event.id, info.event.startStr);
+        }
+    });
+    
+    calendar.render();
+    
+    // GUMB ZA DODAVANJE NOVOG PLANA
+    document.getElementById('addPlanBtn').addEventListener('click', function() {
+        const today = new Date().toISOString().split('T')[0];
+        openCreateModal(today);
+    });
+    
+    // DVOSTRUKI KLIK NA DAN
+    setTimeout(() => {
+        document.querySelectorAll('.fc-daygrid-day').forEach(day => {
+            day.addEventListener('dblclick', function() {
+                const dateStr = this.getAttribute('data-date');
+                if (dateStr) {
+                    openCreateModal(dateStr);
+                }
+            });
+        });
+    }, 500);
+    
+    // SPREMI PLAN
+    document.getElementById('saveBtn').addEventListener('click', function() {
+        if (!checkUser()) return;
+        
+        const data = {
+            datum: document.getElementById('datum').value,
+            mjesto: document.getElementById('mjesto').value,
+            svrha: document.getElementById('svrha').value,
+            vozilo_id: document.getElementById('vozilo').value,
+            vozac_id: document.getElementById('vozac').value,
+            suvozac_id: document.getElementById('suvozac').value || null,
+            napomena: document.getElementById('napomena').value,
+            korisnik: userSelect.value,
+            ignore_warning: ignoreWarning
+        };
+        
+        const url = currentPlanId ? '/api/plan/' + currentPlanId + '/' : '/api/plan/create/';
+        
+        fetch(url, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrftoken
+            },
+            body: JSON.stringify(data)
+        })
+        .then(response => response.json())
+        .then(result => {
+            if (result.status === 'warning') {
+                const warningDiv = document.getElementById('warningMessage');
+                warningDiv.textContent = result.message + ' Želite li svejedno spremiti?';
+                warningDiv.classList.remove('d-none');
+                ignoreWarning = true;
+            } else if (result.status === 'success') {
+                planModal.hide();
+                calendar.refetchEvents();
+                ignoreWarning = false;
+                alert('✓ Uspješno spremljeno!');
+            } else {
+                alert('✗ Greška: ' + result.message);
+            }
+        })
+        .catch(error => {
+            alert('✗ Greška pri spremanju: ' + error);
+        });
+    });
+    
+    // OBRIŠI PLAN
+    document.getElementById('deleteBtn').addEventListener('click', function() {
+        if (!checkUser()) return;
+        if (!confirm('Jeste li sigurni da želite obrisati ovaj plan?')) return;
+        
+        fetch('/api/plan/' + currentPlanId + '/delete/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrftoken
+            },
+            body: JSON.stringify({ korisnik: userSelect.value })
+        })
+        .then(response => response.json())
+        .then(result => {
+            if (result.status === 'success') {
+                planModal.hide();
+                calendar.refetchEvents();
+                alert('✓ Plan uspješno obrisan!');
+            }
+        });
+    });
+});
+</script>
+
+<style>
+.user-selector select.is-invalid {
+    border-color: #ef4444 !important;
+    animation: shake 0.5s ease;
+    box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.15) !important;
+}
+
+@keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-5px); }
+    75% { transform: translateX(5px); }
+}
+</style>
+{% endblock %}
